@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Happy Birthday Billy - 3D Cake</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Creepster', 'Poppins', 'Courier New', cursive;
+        }
+
+        .fixed-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 30;
+            background: rgba(10, 5, 5, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 12px 0;
+            border-bottom: 2px solid #cc7744;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .fixed-header h1 {
+            margin: 0;
+            font-size: clamp(1.8rem, 7vw, 3.2rem);
+            font-weight: 400;
+            font-family: 'Creepster', cursive;
+            color: #d97a3c;
+            text-shadow: 4px 4px 0px #3a1a0a, 0 0 12px #ff6633;
+            letter-spacing: 4px;
+        }
+
+        .fixed-header p {
+            margin: 4px 0 0;
+            font-size: clamp(0.7rem, 3vw, 0.9rem);
+            color: #b87a5a;
+            font-family: monospace;
+        }
+
+        .ui-overlay {
+            position: fixed;
+            bottom: 8%;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .celebrate-btn {
+            pointer-events: auto;
+            background: linear-gradient(45deg, #5a1e0a, #8b3c1a);
+            border: none;
+            padding: 12px 32px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffc8a2;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,200,100,0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            border: 1px solid #b86b2e;
+        }
+
+        .celebrate-btn:active {
+            transform: scale(0.96);
+        }
+
+        @media (max-width: 600px) {
+            .celebrate-btn {
+                padding: 10px 24px;
+                font-size: 1rem;
+            }
+        }
+
+        .float-message {
+            position: fixed;
+            top: 25%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(1.3rem, 5vw, 2.5rem);
+            font-weight: bold;
+            font-family: 'Creepster', cursive;
+            white-space: nowrap;
+            color: #ff884d;
+            text-shadow: 4px 4px 0px #3a1505, 0 0 12px #ff3300;
+            background: transparent;
+            z-index: 100;
+            pointer-events: none;
+            animation: floatUpFade 1.8s ease-out forwards;
+            letter-spacing: 3px;
+        }
+
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translate(-50%, 20%) scale(0.6); }
+            20% { opacity: 1; transform: translate(-50%, -20%) scale(1.1); }
+            80% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -150%) scale(0.8); visibility: hidden; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="fixed-header">
+        <h1>HAPPY BIRTHDAY BILLY</h1>
+        <p>light the fire and celebrate</p>
+    </div>
+
+    <div class="ui-overlay">
+        <button id="celebrateBtn" class="celebrate-btn">LIGHT THE FIREWORKS</button>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // Load Billy's image
+        const billyTexture = new THREE.TextureLoader().load('billy.jpg');
+
+        // --- Setup Scene, Camera, Renderer ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        scene.fog = new THREE.FogExp2(0x0a0a1a, 0.01);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(3.5, 2.6, 5.8);
+        camera.lookAt(0, 1.8, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // Orbit controls
+        let orbitControls = null;
+        import('https://unpkg.com/three@0.128.0/examples/jsm/controls/OrbitControls.js').then(module => {
+            const controls = new module.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = false;
+            controls.enableZoom = true;
+            controls.enablePan = false;
+            controls.target.set(0, 1.8, 0);
+            controls.rotateSpeed = 1.0;
+            controls.zoomSpeed = 1.2;
+            orbitControls = controls;
+        });
+
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0x2a1a2a, 0.55);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffccaa, 1.1);
+        mainLight.position.set(3, 5, 2.5);
+        mainLight.castShadow = true;
+        mainLight.receiveShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        scene.add(mainLight);
+        
+        const fillLight = new THREE.PointLight(0xaa8866, 0.45);
+        fillLight.position.set(0, -0.5, 1.2);
+        scene.add(fillLight);
+        
+        const backLight = new THREE.PointLight(0xcc7755, 0.6);
+        backLight.position.set(-1.2, 2.2, -2.8);
+        scene.add(backLight);
+        
+        const colorLight1 = new THREE.PointLight(0xff8866, 0.5);
+        colorLight1.position.set(1.6, 1.5, 1.9);
+        scene.add(colorLight1);
+        
+        const colorLight2 = new THREE.PointLight(0x66ffaa, 0.4);
+        colorLight2.position.set(-1.4, 1.7, 2.0);
+        scene.add(colorLight2);
+        
+        const candleGlow = new THREE.PointLight(0xff6633, 0.45);
+        candleGlow.position.set(0, 2.3, 0);
+        scene.add(candleGlow);
+
+        // --- Create Birthday Cake ---
+        const cakeGroup = new THREE.Group();
+        
+        const baseGeo = new THREE.CylinderGeometry(1.7, 1.75, 0.55, 48);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.35, metalness: 0.1, emissive: 0x331100 });
+        const baseTier = new THREE.Mesh(baseGeo, baseMat);
+        baseTier.position.y = 0.275;
+        baseTier.castShadow = true;
+        cakeGroup.add(baseTier);
+        
+        const middleGeo = new THREE.CylinderGeometry(1.28, 1.32, 0.5, 48);
+        const middleMat = new THREE.MeshStandardMaterial({ color: 0xa56b42, roughness: 0.32 });
+        const middleTier = new THREE.Mesh(middleGeo, middleMat);
+        middleTier.position.y = 0.275 + 0.55;
+        cakeGroup.add(middleTier);
+        
+        const topGeo = new THREE.CylinderGeometry(0.95, 0.98, 0.48, 48);
+        const topMat = new THREE.MeshStandardMaterial({ color: 0xc27e54, roughness: 0.28 });
+        const topTier = new THREE.Mesh(topGeo, topMat);
+        topTier.position.y = 0.275 + 0.55 + 0.5;
+        cakeGroup.add(topTier);
+        
+        const frostingMat = new THREE.MeshStandardMaterial({ color: 0xcc9966, roughness: 0.4, emissive: 0x331100 });
+        const ringBottom = new THREE.Mesh(new THREE.TorusGeometry(1.73, 0.09, 48, 120), frostingMat);
+        ringBottom.rotation.x = Math.PI / 2;
+        ringBottom.position.y = 0.55;
+        cakeGroup.add(ringBottom);
+        
+        const ringMiddle = new THREE.Mesh(new THREE.TorusGeometry(1.33, 0.09, 48, 120), frostingMat);
+        ringMiddle.rotation.x = Math.PI / 2;
+        ringMiddle.position.y = 1.05;
+        cakeGroup.add(ringMiddle);
+        
+        const ringTop = new THREE.Mesh(new THREE.TorusGeometry(0.99, 0.09, 48, 120), frostingMat);
+        ringTop.rotation.x = Math.PI / 2;
+        ringTop.position.y = 1.53;
+        cakeGroup.add(ringTop);
+        
+        scene.add(cakeGroup);
+        
+        // Sprinkles
+        const sprinkleColors = [0xaa4444, 0xcc6644, 0x884422, 0xaa6644, 0x992222, 0xbb5533];
+        for (let i = 0; i < 320; i++) {
+            const sprinkleMatCyl = new THREE.MeshStandardMaterial({ color: sprinkleColors[Math.floor(Math.random() * sprinkleColors.length)], roughness: 0.3 });
+            const sprinkle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 6), sprinkleMatCyl);
+            let yBase, radius;
+            const r = Math.random();
+            if (r < 0.35) {
+                yBase = 0.3 + Math.random() * 0.4;
+                radius = 1.45 + Math.random() * 0.4;
+            } else if (r < 0.7) {
+                yBase = 0.85 + Math.random() * 0.35;
+                radius = 1.05 + Math.random() * 0.4;
+            } else {
+                yBase = 1.4 + Math.random() * 0.3;
+                radius = 0.75 + Math.random() * 0.35;
+            }
+            const angle = Math.random() * Math.PI * 2;
+            sprinkle.position.x = Math.cos(angle) * radius;
+            sprinkle.position.z = Math.sin(angle) * radius;
+            sprinkle.position.y = yBase;
+            sprinkle.rotation.z = Math.random() * Math.PI;
+            sprinkle.castShadow = true;
+            scene.add(sprinkle);
+        }
+
+        // Candles
+        const candleMat = new THREE.MeshStandardMaterial({ color: 0x7a4a3a, roughness: 0.2, metalness: 0.05 });
+        const candleGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.6, 24);
+        const flameMat = new THREE.MeshStandardMaterial({ color: 0xff8844, emissive: 0xff4400, emissiveIntensity: 0.85 });
+        const flameGeo = new THREE.ConeGeometry(0.09, 0.24, 16);
+        
+        const candlePositions = [
+            { x: -0.7, z: 0.5 }, { x: 0.7, z: 0.5 }, 
+            { x: -0.5, z: -0.65 }, { x: 0.5, z: -0.65 },
+            { x: 0, z: -0.85 }, { x: -0.35, z: 0.85 }, { x: 0.35, z: 0.85 },
+            { x: -0.85, z: -0.15 }, { x: 0.85, z: -0.15 }
+        ];
+        const candles = [];
+        
+        candlePositions.forEach(pos => {
+            const candle = new THREE.Mesh(candleGeo, candleMat);
+            candle.position.set(pos.x, 1.98, pos.z);
+            candle.castShadow = true;
+            scene.add(candle);
+            
+            const flame = new THREE.Mesh(flameGeo, flameMat);
+            flame.position.set(pos.x, 2.28, pos.z);
+            flame.castShadow = true;
+            scene.add(flame);
+            candles.push({ candle, flame });
+        });
+
+        // Billy's Photo (spinning above cake)
+        const photoMat = new THREE.MeshStandardMaterial({ 
+            map: billyTexture, 
+            roughness: 0.2, 
+            metalness: 0.1, 
+            side: THREE.DoubleSide,
+            emissive: 0x331100,
+            emissiveIntensity: 0.15
+        });
+        const photoGeo = new THREE.PlaneGeometry(0.95, 0.95);
+        const photo = new THREE.Mesh(photoGeo, photoMat);
+        
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0xaa7744, metalness: 0.65, roughness: 0.3, emissive: 0x331100 });
+        const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 0.07), frameMat);
+        const innerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.88, 0.08), new THREE.MeshStandardMaterial({ color: 0xcc9955, metalness: 0.5 }));
+        
+        const photoGroup = new THREE.Group();
+        photo.position.z = 0.04;
+        outerFrame.position.z = 0;
+        innerFrame.position.z = -0.02;
+        photoGroup.add(photo);
+        photoGroup.add(outerFrame);
+        photoGroup.add(innerFrame);
+        
+        photoGroup.position.set(0, 2.75, 0);
+        photoGroup.castShadow = true;
+        scene.add(photoGroup);
+        
+        // Halo ring
+        const haloMat = new THREE.MeshStandardMaterial({ color: 0xcc8866, emissive: 0x884422, emissiveIntensity: 0.2, transparent: true, opacity: 0.25, side: THREE.BackSide });
+        const haloRing = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.78, 32), haloMat);
+        haloRing.position.set(0, 2.75, -0.05);
+        haloRing.lookAt(0, 2.75, 0);
+        scene.add(haloRing);
+        
+        // Sparkles
+        const sparkleCount = 70;
+        const sparkleList = [];
+        for (let i = 0; i < sparkleCount; i++) {
+            const sparkle = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), new THREE.MeshStandardMaterial({ color: 0xdd8866, emissive: 0xaa4422, emissiveIntensity: 0.5 }));
+            sparkle.userData = {
+                angle: Math.random() * Math.PI * 2,
+                radius: 0.7 + Math.random() * 0.5,
+                yOffset: (Math.random() - 0.5) * 0.7,
+                speed: 0.7 + Math.random() * 0.9
+            };
+            sparkle.position.set(0, 2.75, 0);
+            scene.add(sparkle);
+            sparkleList.push(sparkle);
+        }
+        
+        // Stars background
+        const starCountBg = 1800;
+        const starGeoBG = new THREE.BufferGeometry();
+        const starPositionsBG = new Float32Array(starCountBg * 3);
+        const starColorsBG = new Float32Array(starCountBg * 3);
+        for (let i = 0; i < starCountBg; i++) {
+            starPositionsBG[i*3] = (Math.random() - 0.5) * 220;
+            starPositionsBG[i*3+1] = (Math.random() - 0.5) * 70 + 1;
+            starPositionsBG[i*3+2] = (Math.random() - 0.5) * 100 - 50;
+            const brightness = 0.3 + Math.random() * 0.6;
+            starColorsBG[i*3] = brightness * 0.8;
+            starColorsBG[i*3+1] = brightness * 0.5;
+            starColorsBG[i*3+2] = brightness * 0.9;
+        }
+        starGeoBG.setAttribute('position', new THREE.BufferAttribute(starPositionsBG, 3));
+        starGeoBG.setAttribute('color', new THREE.BufferAttribute(starColorsBG, 3));
+        const starMaterial = new THREE.PointsMaterial({ size: 0.07, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending });
+        const stars = new THREE.Points(starGeoBG, starMaterial);
+        scene.add(stars);
+        
+        // Fireworks System
+        function createFirework(x, z, yOffset = 1.3) {
+            const particleCount = 180;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = [];
+            const colorsArray = new Float32Array(particleCount * 3);
+            const centerX = x;
+            const centerY = yOffset + Math.random() * 1.5;
+            const centerZ = z;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const angleHor = Math.random() * Math.PI * 2;
+                const angleVert = Math.random() * Math.PI * 2;
+                const speed = 1.0 + Math.random() * 2.4;
+                const vx = Math.sin(angleHor) * Math.cos(angleVert) * speed;
+                const vy = Math.sin(angleVert) * speed * 0.8 + 1.1;
+                const vz = Math.cos(angleHor) * Math.cos(angleVert) * speed;
+                velocities.push({ x: vx, y: vy, z: vz });
+                
+                positions[i*3] = centerX;
+                positions[i*3+1] = centerY;
+                positions[i*3+2] = centerZ;
+                
+                const colorType = Math.random();
+                let r, g, b;
+                if (colorType < 0.4) { r=1; g=0.2+Math.random()*0.4; b=0.1; }
+                else if (colorType < 0.7) { r=1; g=0.5+Math.random()*0.4; b=0.1; }
+                else { r=0.7+Math.random()*0.3; g=0.3+Math.random()*0.4; b=0.8+Math.random()*0.2; }
+                colorsArray[i*3] = r;
+                colorsArray[i*3+1] = g;
+                colorsArray[i*3+2] = b;
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+            const particleMat = new THREE.PointsMaterial({ size: 0.13, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true });
+            const particleSystem = new THREE.Points(geometry, particleMat);
+            scene.add(particleSystem);
+            
+            let startTime = performance.now();
+            function animateFirework() {
+                const now = performance.now();
+                const elapsed = (now - startTime) / 1000;
+                if (elapsed > 2.2) {
+                    scene.remove(particleSystem);
+                    geometry.dispose();
+                    return;
+                }
+                const life = 1 - (elapsed / 2.2);
+                const positionsAttr = geometry.attributes.position.array;
+                for (let i = 0; i < particleCount; i++) {
+                    positionsAttr[i*3] += velocities[i].x * 0.13;
+                    positionsAttr[i*3+1] += velocities[i].y * 0.13 - 0.05;
+                    positionsAttr[i*3+2] += velocities[i].z * 0.13;
+                }
+                geometry.attributes.position.needsUpdate = true;
+                particleMat.opacity = life * 0.85;
+                particleMat.size = 0.11 * (0.6 + life);
+                requestAnimationFrame(animateFirework);
+            }
+            requestAnimationFrame(animateFirework);
+        }
+        
+        function launchFireworks() {
+            const positions = [
+                { x: -1.8, z: -2.0 }, { x: 1.9, z: -1.9 }, { x: 0, z: -2.5 },
+                { x: -2.0, z: 1.3 }, { x: 2.0, z: 1.4 }, { x: 0.6, z: 2.5 },
+                { x: -1.2, z: 2.6 }, { x: 2.3, z: -1.0 }, { x: -2.3, z: -0.8 },
+                { x: 1.4, z: 2.1 }, { x: -1.5, z: 2.2 }, { x: 0, z: 3.0 }
+            ];
+            for (let i = 0; i < positions.length; i++) {
+                setTimeout(() => {
+                    createFirework(positions[i].x, positions[i].z, 1.5);
+                }, i * 90);
+            }
+            for (let i = 0; i < 12; i++) {
+                setTimeout(() => {
+                    const randX = (Math.random() - 0.5) * 5.5;
+                    const randZ = (Math.random() - 0.5) * 5.5 - 1;
+                    createFirework(randX, randZ, 2.0 + Math.random() * 1.5);
+                }, 350 + i * 130);
+            }
+        }
+        
+        function showFloatingMessage() {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'float-message';
+            msgDiv.innerText = 'HAPPY BIRTHDAY BILLY';
+            document.body.appendChild(msgDiv);
+            setTimeout(() => {
+                msgDiv.remove();
+            }, 1900);
+        }
+        
+        const btn = document.getElementById('celebrateBtn');
+        btn.addEventListener('click', () => {
+            launchFireworks();
+            showFloatingMessage();
+            
+            let startAnim = null;
+            function animatePhotoPulse(now) {
+                if (!startAnim) startAnim = now;
+                const elapsed = now - startAnim;
+                let t = Math.min(1, elapsed / 700);
+                const scaleBoost = 1 + Math.sin(t * Math.PI) * 0.12;
+                photoGroup.scale.set(scaleBoost, scaleBoost, scaleBoost);
+                photo.material.emissiveIntensity = 0.15 + t * 0.6;
+                if (t < 1) requestAnimationFrame(animatePhotoPulse);
+                else { photoGroup.scale.set(1,1,1); photo.material.emissiveIntensity = 0.2; }
+            }
+            requestAnimationFrame(animatePhotoPulse);
+            
+            candles.forEach(c => c.flame.material.emissiveIntensity = 1.5);
+            setTimeout(() => candles.forEach(c => c.flame.material.emissiveIntensity = 0.85), 1000);
+            
+            let flashCount = 0;
+            const interval = setInterval(() => {
+                colorLight1.intensity = 0.5 + Math.random() * 1.2;
+                colorLight2.intensity = 0.4 + Math.random() * 1.1;
+                flashCount++;
+                if (flashCount > 18) clearInterval(interval);
+            }, 100);
+            
+            starMaterial.size = 0.12;
+            setTimeout(() => { starMaterial.size = 0.07; }, 1500);
+        });
+        
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.016;
+            
+            photoGroup.rotation.y += 0.008;
+            photoGroup.rotation.x = Math.sin(time * 0.25) * 0.04;
+            photoGroup.rotation.z = Math.cos(time * 0.18) * 0.03;
+            
+            haloRing.lookAt(camera.position);
+            
+            sparkleList.forEach((sparkle, idx) => {
+                const data = sparkle.userData;
+                const newAngle = data.angle + time * data.speed * 0.7;
+                sparkle.position.x = Math.cos(newAngle) * data.radius;
+                sparkle.position.z = Math.sin(newAngle) * data.radius;
+                sparkle.position.y = 2.75 + data.yOffset + Math.sin(time * 3 + idx) * 0.05;
+                sparkle.material.emissiveIntensity = 0.4 + Math.sin(time * 7 + idx) * 0.3;
+            });
+            
+            candles.forEach(c => {
+                c.flame.material.emissiveIntensity = 0.7 + Math.random() * 0.8;
+                c.flame.scale.set(1, 1 + Math.random() * 0.12, 1);
+            });
+            candleGlow.intensity = 0.4 + Math.random() * 0.35;
+            
+            stars.rotation.y += 0.0005;
+            stars.rotation.x = Math.sin(time * 0.07) * 0.02;
+            
+            colorLight1.position.x = 1.6 + Math.sin(time * 0.6) * 0.25;
+            colorLight2.position.z = 2.0 + Math.cos(time * 0.5) * 0.3;
+            
+            if (orbitControls) orbitControls.update();
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        window.addEventListener('resize', onWindowResize);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>
